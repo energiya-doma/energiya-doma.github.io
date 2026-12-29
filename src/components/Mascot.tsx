@@ -4,6 +4,7 @@ import { imageUrl, useImages } from '../hooks/images'
 import type { MascotOption } from '../hooks/images'
 import { Icon } from './Icons'
 import { Modal } from './ui'
+import { applyMascotIcons, MASCOT_ICON_NOTE } from '../utils/mascotIcons'
 
 const KEY = 'energiya-doma:mascot'
 let memoryChoice = ''
@@ -34,6 +35,7 @@ function subscribe(listener: () => void) {
 
 function saveChoice(id: string) {
   memoryChoice = id
+  applyMascotIcons(id)
   try {
     localStorage.setItem(KEY, id)
   } catch {
@@ -111,6 +113,7 @@ export function MascotPicker() {
           <div className="mascot-picker-root">
             <Modal title="Выберите талисмана" onClose={close}>
               <p className="mascot-intro">Кто будет хранить уют вашего дома?</p>
+              <p className="hint mascot-icon-note">{MASCOT_ICON_NOTE}</p>
               <div className="mascot-grid">
                 {options.map((m) => {
                   const active = m.id === selected.id

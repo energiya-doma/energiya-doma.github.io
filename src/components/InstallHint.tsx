@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { Icon } from './Icons'
 import { PageHeader } from './ui'
+import { MASCOT_ICON_NOTE } from '../utils/mascotIcons'
 
 interface InstallEvent extends Event {
   prompt: () => Promise<void>
@@ -183,6 +184,11 @@ export function InstallHelp() {
       <section className="card">
         <h2 className="card-title">Android и другие устройства (Chrome)</h2>
         <p className="install-steps">{ANDROID_STEPS}</p>
+      </section>
+      <section className="card">
+        <h2 className="card-title">Значок с вашим талисманом</h2>
+        <p className="muted">{MASCOT_ICON_NOTE}</p>
+        <p className="hint">Перед удалением приложения с экрана сохраните резервную копию записей: «Ещё» → «Настройки и данные». На iPhone удаление приложения может стереть его данные.</p>
       </section>
       <section className="card">
         <h2 className="card-title">Как перенести записи</h2>

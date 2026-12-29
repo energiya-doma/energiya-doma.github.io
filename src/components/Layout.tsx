@@ -6,7 +6,7 @@ const NAV: { path: string; label: string; icon: IconName; match: string[] }[] = 
   { path: '/', label: 'Главная', icon: 'home', match: ['/'] },
   { path: '/planner', label: 'Планер', icon: 'calendar', match: ['/planner'] },
   { path: '/shopping', label: 'Покупки', icon: 'bag', match: ['/shopping'] },
-  { path: '/print', label: 'Материалы', icon: 'doc', match: ['/print'] },
+  { path: '/print', label: 'Шаблоны', icon: 'doc', match: ['/print'] },
   { path: '/more', label: 'Ещё', icon: 'dots', match: ['/more', '/settings', '/install', '/cleaning', '/menu', '/inspiration', '/encyclopedia', '/finance', '/habits'] },
 ]
 

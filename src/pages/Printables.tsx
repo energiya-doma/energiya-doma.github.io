@@ -15,7 +15,7 @@ export function Printables({ id }: { id?: string }) {
   }
   return (
     <div className="page">
-      <PageHeader title="Печатные материалы" subtitle="Шаблоны для печати на А4" />
+      <PageHeader title="Распечатай и повесь" subtitle="Шаблоны для печати" />
       <p className="muted">Откройте шаблон, заполните его и распечатайте или сохраните в PDF через окно печати браузера. Ваши правки сохраняются в личной копии, а исходный шаблон всегда можно вернуть.</p>
       <div className="print-grid">
         {PRINT_TEMPLATES.map((t) => {
