@@ -1,8 +1,12 @@
 import { useState } from 'react'
+import { CollapsibleGroup, CollapsibleList, useCollapsibleGroups, groupItems } from '../components/CollapsibleGroup'
 import { Empty, IconButton, PageHeader } from '../components/ui'
 import { useStore } from '../storage/store'
 import type { MoneyEntry } from '../storage/types'
 import { MONTHS, formatMoney, formatShort, todayISO, uid } from '../utils/dates'
+
+// Доходы и расходы с одинаковым названием категории не смешиваются.
+const financeKey = (e: Pick<MoneyEntry, 'type' | 'category'>) => JSON.stringify([e.type, e.category])
 
 const BAR_COLORS = ['#87977C', '#B8795E', '#D9C8AE', '#a08a5e', '#7a6247', '#8d7b9c', '#8a7f74', '#c9a27e']
 
@@ -16,6 +20,7 @@ export function Finance() {
   const [category, setCategory] = useState(f.expenseCategories[0] ?? 'Другое')
   const [date, setDate] = useState(todayISO())
   const [note, setNote] = useState('')
+  const historyGroups = useCollapsibleGroups()
 
   const cats = type === 'expense' ? f.expenseCategories : f.incomeCategories
   const entries = f.entries.filter((e) => e.date.startsWith(month)).sort((a, b) => b.date.localeCompare(a.date))
@@ -33,6 +38,7 @@ export function Finance() {
     if (!value || value <= 0) return
     const entry: MoneyEntry = { id: uid(), type, amount: Math.round(value * 100) / 100, category: cats.includes(category) ? category : cats[0] ?? 'Другое', date, note: note.trim() || undefined }
     update((d) => ({ ...d, finance: { ...d.finance, entries: [...d.finance.entries, entry] } }))
+    if (entry.date.startsWith(month)) historyGroups.expand(financeKey(entry), true)
     setAmount('')
     setNote('')
   }
@@ -43,9 +49,9 @@ export function Finance() {
     <div className="page">
       <PageHeader title="Семейные финансы" subtitle="Доходы и расходы. Данные хранятся только на вашем устройстве" />
       <div className="card slim"><div className="cal-head">
-        <IconButton icon="chevronLeft" label="Предыдущий месяц" onClick={() => { const d = new Date(y, m - 2, 1); setMonth(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`) }} />
+        <IconButton icon="chevronLeft" label="Предыдущий месяц" onClick={() => { historyGroups.reset(); const d = new Date(y, m - 2, 1); setMonth(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`) }} />
         <b>{MONTHS[(m || 1) - 1]} {y}</b>
-        <IconButton icon="chevronRight" label="Следующий месяц" onClick={() => { const d = new Date(y, m, 1); setMonth(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`) }} />
+        <IconButton icon="chevronRight" label="Следующий месяц" onClick={() => { historyGroups.reset(); const d = new Date(y, m, 1); setMonth(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`) }} />
       </div></div>
 
       <div className="summary three">
@@ -97,22 +103,37 @@ export function Finance() {
         </section>
       )}
 
+      {entries.length === 0 ? (
       <section className="card">
         <h2 className="card-title">История за месяц</h2>
-        {entries.length === 0 && <Empty text="За этот месяц записей нет." />}
-        <ul className="list">
-          {entries.map((e) => (
-            <li key={e.id} className="row">
-              <div className="row-text">
-                <span className="row-title">{e.category}{e.note ? ' · ' + e.note : ''}</span>
-                <span className="row-sub">{formatShort(e.date)} · {e.type === 'income' ? 'Доход' : 'Расход'}</span>
-              </div>
-              <b className={e.type === 'income' ? 'pos' : 'neg'}>{e.type === 'income' ? '+' : '−'}{formatMoney(e.amount)}</b>
-              <IconButton icon="trash" label="Удалить" danger onClick={() => update((d) => ({ ...d, finance: { ...d.finance, entries: d.finance.entries.filter((x) => x.id !== e.id) } }))} />
-            </li>
-          ))}
-        </ul>
+        <Empty text="За этот месяц записей нет." />
       </section>
+      ) : (
+        <>
+          <h2 className="collapsible-section-title">История за месяц</h2>
+          <CollapsibleList>
+            {groupItems(entries, financeKey).map((g) => {
+              const first = g.items[0]
+              return (
+                <CollapsibleGroup key={g.key} groups={historyGroups} id={g.key} title={first.type === 'income' ? first.category + ' · Доход' : first.category} count={g.items.length} countLabel="Записей">
+            <ul className="list">
+              {g.items.map((e) => (
+                <li key={e.id} className="row">
+                  <div className="row-text">
+                    <span className="row-title">{e.category}{e.note ? ' · ' + e.note : ''}</span>
+                    <span className="row-sub">{formatShort(e.date)} · {e.type === 'income' ? 'Доход' : 'Расход'}</span>
+                  </div>
+                  <b className={e.type === 'income' ? 'pos' : 'neg'}>{e.type === 'income' ? '+' : '−'}{formatMoney(e.amount)}</b>
+                  <IconButton icon="trash" label="Удалить" danger onClick={() => update((d) => ({ ...d, finance: { ...d.finance, entries: d.finance.entries.filter((x) => x.id !== e.id) } }))} />
+                </li>
+              ))}
+            </ul>
+                </CollapsibleGroup>
+              )
+            })}
+          </CollapsibleList>
+        </>
+      )}
       <p className="hint">Это не банковский сервис: вводить банковские данные не нужно. Регулярные платежи появятся на следующем этапе.</p>
     </div>
   )

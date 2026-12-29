@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { CollapsibleGroup, CollapsibleList, groupItems, useCollapsibleGroups } from '../components/CollapsibleGroup'
 import { AddForm, Empty, IconButton, PageHeader, Tabs } from '../components/ui'
 import { Icon } from '../components/Icons'
 import { useStore } from '../storage/store'
@@ -15,6 +16,8 @@ export function Inspiration() {
   const [theme, setTheme] = useState('Все')
   const [index, setIndex] = useState(() => dayOfYear(new Date()) % PHRASES.length)
 
+  const phraseGroups = useCollapsibleGroups()
+
   const list = theme === 'Все' ? PHRASES : PHRASES.filter((p) => p.theme === theme)
   const current = list[index % Math.max(list.length, 1)] ?? PHRASES[0]
   const favs = data.inspiration.favorites
@@ -27,8 +30,8 @@ export function Inspiration() {
     })
 
   const favPhrases = [
-    ...PHRASES.filter((p) => favs.includes(p.id)).map((p) => ({ id: p.id, text: p.text })),
-    ...data.inspiration.custom.filter((c) => favs.includes(c.id)),
+    ...PHRASES.filter((p) => favs.includes(p.id)).map((p) => ({ id: p.id, text: p.text, theme: p.theme })),
+    ...data.inspiration.custom.filter((c) => favs.includes(c.id)).map((c) => ({ ...c, theme: 'Мои фразы' })),
   ]
 
   const share = async (text: string) => {
@@ -49,14 +52,14 @@ export function Inspiration() {
       <Tabs
         tabs={[{ id: 'cards', label: 'Карточки' }, { id: 'favorites', label: 'Избранное' }, { id: 'mine', label: 'Мои фразы' }]}
         value={tab}
-        onChange={setTab}
+        onChange={(next) => { if (next !== tab) { phraseGroups.reset(); setTab(next) } }}
       />
 
       {tab === 'cards' && (
         <>
           <div className="chips scroll">
             {PHRASE_THEMES.map((t) => (
-              <button key={t} className={'chip' + (theme === t ? ' active' : '')} onClick={() => { setTheme(t); setIndex(0) }}>{t}</button>
+              <button key={t} className={'chip' + (theme === t ? ' active' : '')} onClick={() => { setTheme(t); setIndex(0); phraseGroups.reset() }}>{t}</button>
             ))}
           </div>
           <section className="quote-card" id="quote-print">
@@ -78,6 +81,27 @@ export function Inspiration() {
               Распечатать карточку
             </button>
           </div>
+          <h2 className="collapsible-section-title">Все фразы по темам</h2>
+          <CollapsibleList>
+            {groupItems(list, (p) => p.theme, PHRASE_THEMES.filter((t) => t !== 'Все')).map((g) => (
+              <CollapsibleGroup key={g.key} groups={phraseGroups} id={g.key} title={g.key} count={g.items.length} countLabel="Фраз">
+                <ul className="list">
+                  {g.items.map((p) => (
+                    <li key={p.id} className="row">
+                      <div className="row-text" onClick={() => {
+                        const i = list.findIndex((x) => x.id === p.id)
+                        if (i >= 0) setIndex(i)
+                        document.getElementById('quote-print')?.scrollIntoView({ block: 'center' })
+                      }}>
+                        <span className="row-title">«{p.text}»</span>
+                      </div>
+                      <IconButton icon={favs.includes(p.id) ? 'heartFill' : 'heart'} label={favs.includes(p.id) ? 'Убрать из избранного' : 'В избранное'} onClick={() => toggleFav(p.id)} />
+                    </li>
+                  ))}
+                </ul>
+              </CollapsibleGroup>
+            ))}
+          </CollapsibleList>
         </>
       )}
 
@@ -85,6 +109,7 @@ export function Inspiration() {
         <section className="card">
           <h2 className="card-title">Избранные фразы</h2>
           {favPhrases.length === 0 && <Empty text="В избранном пока пусто. Нажмите «В избранное» на понравившейся карточке." />}
+          {groupItems(favPhrases, (p) => p.theme).length <= 1 && (
           <ul className="list">
             {favPhrases.map((p) => (
               <li key={p.id} className="row">
@@ -93,7 +118,24 @@ export function Inspiration() {
               </li>
             ))}
           </ul>
+          )}
         </section>
+      )}
+      {tab === 'favorites' && groupItems(favPhrases, (p) => p.theme).length > 1 && (
+        <CollapsibleList>
+          {groupItems(favPhrases, (p) => p.theme, [...PHRASE_THEMES.filter((t) => t !== 'Все'), 'Мои фразы']).map((g) => (
+            <CollapsibleGroup key={g.key} groups={phraseGroups} id={g.key} title={g.key} count={g.items.length} countLabel="Фраз">
+          <ul className="list">
+            {g.items.map((p) => (
+              <li key={p.id} className="row">
+                <div className="row-text"><span className="row-title">«{p.text}»</span></div>
+                <IconButton icon="heartFill" label="Убрать из избранного" onClick={() => toggleFav(p.id)} />
+              </li>
+            ))}
+          </ul>
+            </CollapsibleGroup>
+          ))}
+        </CollapsibleList>
       )}
 
       {tab === 'mine' && (

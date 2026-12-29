@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { CollapsibleGroup, CollapsibleList, useCollapsibleGroups } from '../components/CollapsibleGroup'
 import { Empty, IconButton, Modal, PageHeader, Tabs } from '../components/ui'
 import { Icon } from '../components/Icons'
 import { useStore } from '../storage/store'
@@ -55,6 +56,7 @@ export function Menu() {
   const [message, setMessage] = useState('')
   const [imp, setImp] = useState<ImportState | null>(null)
   const [plan, setPlan] = useState<PlanTarget | null>(null)
+  const recipeGroups = useCollapsibleGroups()
 
   const dayMenu = m.week[String(day)] ?? { breakfast: [], lunch: [], dinner: [], snack: [] }
 
@@ -146,6 +148,8 @@ export function Menu() {
       }
       return { ...s, menu: { ...s.menu, recipes, week }, shopping: { ...s.shopping, items } }
     })
+    if (tab !== 'recipes') recipeGroups.reset()
+    recipeGroups.expand('other', true)
     const parts = ['Рецепт «' + name + '» сохранён в «Мои рецепты».']
     if (imp.addToMenu) parts.push('Добавлен в меню: ' + WEEKDAYS[Number(dayKey)] + ', ' + (MEALS.find((x) => x.key === mealKey)?.title.toLowerCase() ?? '') + '.')
     if (imp.addToShopping) parts.push(added ? 'В список покупок добавлено: ' + added + '.' : 'Все ингредиенты уже есть в списке покупок.')
@@ -175,13 +179,15 @@ export function Menu() {
       const recipes = exists ? s.menu.recipes.map((r) => (r.id === recipe.id ? { ...recipe, name } : r)) : [...s.menu.recipes, { ...recipe, name }]
       return { ...s, menu: { ...s.menu, recipes } }
     })
+    const previous = m.recipes.find((r) => r.id === recipe.id)
+    if (!previous || previous.favorite !== recipe.favorite) recipeGroups.expand(recipe.favorite ? 'favorite' : 'other', true)
     setRecipe(null)
   }
 
   return (
     <div className="page">
       <PageHeader title="Меню и кухня" subtitle="Меню на неделю и рецепты" />
-      <Tabs tabs={TABS} value={tab} onChange={setTab} />
+      <Tabs tabs={TABS} value={tab} onChange={(next) => { if (next !== tab) { recipeGroups.reset(); setTab(next) } }} />
       {message && (
         <div className="notice">
           <span>{message}</span>
@@ -269,13 +275,23 @@ export function Menu() {
           </button>
           <p className="hint">Скопируйте рецепт с любого сайта и вставьте текст. Приложение само разделит его на название, ингредиенты и шаги. Всё обрабатывается на вашем устройстве.</p>
           {m.recipes.length === 0 && <Empty text="Рецептов пока нет. Добавьте первый." />}
+          {m.recipes.some((r) => r.favorite) && m.recipes.some((r) => !r.favorite) ? (
+            <CollapsibleList>
+              {[
+                { id: 'favorite', title: 'Любимые рецепты', items: m.recipes.filter((r) => r.favorite) },
+                { id: 'other', title: 'Остальные рецепты', items: m.recipes.filter((r) => !r.favorite) },
+              ].map((g) => (
+                <CollapsibleGroup key={g.id} groups={recipeGroups} id={g.id} title={g.title} count={g.items.length} countLabel="Рецептов">
           <ul className="list">
-            {m.recipes.slice().sort((a, b) => Number(b.favorite) - Number(a.favorite)).map((r) => (
+            {g.items.map((r) => (
               <li key={r.id} className="row">
                 <button
                   className={'icon-btn small' + (r.favorite ? ' fav' : '')}
                   aria-label={r.favorite ? 'Убрать из любимых' : 'В любимые'}
-                  onClick={() => update((s) => ({ ...s, menu: { ...s.menu, recipes: s.menu.recipes.map((x) => (x.id === r.id ? { ...x, favorite: !x.favorite } : x)) } }))}
+                  onClick={() => {
+                  update((s) => ({ ...s, menu: { ...s.menu, recipes: s.menu.recipes.map((x) => (x.id === r.id ? { ...x, favorite: !x.favorite } : x)) } }))
+                  recipeGroups.expand(r.favorite ? 'other' : 'favorite')
+                }}
                 >
                   <Icon name={r.favorite ? 'heartFill' : 'heart'} />
                 </button>
@@ -300,6 +316,45 @@ export function Menu() {
               </li>
             ))}
           </ul>
+                </CollapsibleGroup>
+              ))}
+            </CollapsibleList>
+          ) : (
+          <ul className="list">
+            {m.recipes.slice().sort((a, b) => Number(b.favorite) - Number(a.favorite)).map((r) => (
+              <li key={r.id} className="row">
+                <button
+                  className={'icon-btn small' + (r.favorite ? ' fav' : '')}
+                  aria-label={r.favorite ? 'Убрать из любимых' : 'В любимые'}
+                  onClick={() => {
+                  update((s) => ({ ...s, menu: { ...s.menu, recipes: s.menu.recipes.map((x) => (x.id === r.id ? { ...x, favorite: !x.favorite } : x)) } }))
+                  recipeGroups.expand(r.favorite ? 'other' : 'favorite')
+                }}
+                >
+                  <Icon name={r.favorite ? 'heartFill' : 'heart'} />
+                </button>
+                <div className="row-text" onClick={() => setRecipe({ ...r })}>
+                  <span className="row-title">{r.name}</span>
+                  <span className="row-sub">{r.ingredients.join(', ')}</span>
+                  {r.note && <span className="row-sub">{r.note}</span>}
+                </div>
+                <div className="row-actions">
+                  <button className="link" onClick={() => setPlan({ recipe: r, day: String(todayIdx), meal: 'dinner' })}>В меню</button>
+                  <IconButton icon="cart" label="Ингредиенты в покупки" onClick={() => addToShopping([{ id: r.id, name: r.name, ingredients: r.ingredients.map(ingredientName) }], r.name)} />
+                  <IconButton icon="edit" label="Изменить" onClick={() => setRecipe({ ...r })} />
+                  <IconButton
+                    icon="trash"
+                    label="Удалить"
+                    danger
+                    onClick={() => {
+                      if (window.confirm(`Удалить рецепт «${r.name}»?`)) update((s) => ({ ...s, menu: { ...s.menu, recipes: s.menu.recipes.filter((x) => x.id !== r.id) } }))
+                    }}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+          )}
         </section>
       )}
 

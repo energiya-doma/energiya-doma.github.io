@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { CollapsibleGroup, CollapsibleList, useCollapsibleGroups, groupItems } from '../components/CollapsibleGroup'
 import { AddForm, Checkbox, Empty, IconButton, PageHeader, Tabs } from '../components/ui'
 import { useStore } from '../storage/store'
 import type { FamilyTask } from '../storage/types'
@@ -15,6 +16,7 @@ export function Habits() {
   const [member, setMember] = useState('')
   const [taskTitle, setTaskTitle] = useState('')
   const [assignee, setAssignee] = useState('')
+  const familyGroups = useCollapsibleGroups()
 
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
 
@@ -42,13 +44,14 @@ export function Habits() {
     if (!title) return
     const task: FamilyTask = { id: uid(), title, assignee: assignee || 'Все', done: false }
     update((d) => ({ ...d, habits: { ...d.habits, family: [...d.habits.family, task] } }))
+    familyGroups.expand(task.assignee, true)
     setTaskTitle('')
   }
 
   return (
     <div className="page">
       <PageHeader title="Привычки и семейные задания" subtitle="Привычки и задания для всех" />
-      <Tabs tabs={[{ id: 'habits', label: 'Привычки' }, { id: 'family', label: 'Семейные задания' }]} value={tab} onChange={setTab} />
+      <Tabs tabs={[{ id: 'habits', label: 'Привычки' }, { id: 'family', label: 'Семейные задания' }]} value={tab} onChange={(next) => { if (next !== tab) { familyGroups.reset(); setTab(next) } }} />
 
       {tab === 'habits' && (
         <>
@@ -129,6 +132,26 @@ export function Habits() {
               </div>
             </form>
             {h.family.length === 0 && <Empty text="Заданий пока нет." />}
+            {groupItems(h.family, (t) => t.assignee).length > 1 ? (
+              <CollapsibleList>
+                {groupItems(h.family, (t) => t.assignee, ['Все', ...h.members]).map((g) => (
+                  <CollapsibleGroup key={g.key} groups={familyGroups} id={g.key} title={g.key} count={g.items.filter((t) => !t.done).length} countLabel="Осталось заданий">
+            <ul className="list">
+              {g.items.map((t) => (
+                <li key={t.id} className={'row' + (t.done ? ' done' : '')}>
+                  <Checkbox checked={t.done} onChange={() => update((d) => ({ ...d, habits: { ...d.habits, family: d.habits.family.map((x) => (x.id === t.id ? { ...x, done: !x.done } : x)) } }))} label="Отметить выполнение" />
+                  <div className="row-text">
+                    <span className="row-title">{t.title}</span>
+                    <span className="row-sub">Исполнитель: {t.assignee}</span>
+                  </div>
+                  <IconButton icon="trash" label="Удалить" danger onClick={() => update((d) => ({ ...d, habits: { ...d.habits, family: d.habits.family.filter((x) => x.id !== t.id) } }))} />
+                </li>
+              ))}
+            </ul>
+                  </CollapsibleGroup>
+                ))}
+              </CollapsibleList>
+            ) : (
             <ul className="list">
               {h.family.map((t) => (
                 <li key={t.id} className={'row' + (t.done ? ' done' : '')}>
@@ -141,6 +164,7 @@ export function Habits() {
                 </li>
               ))}
             </ul>
+            )}
           </section>
         </>
       )}

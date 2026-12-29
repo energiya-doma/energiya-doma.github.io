@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { CollapsibleGroup, CollapsibleList, useCollapsibleGroups } from '../components/CollapsibleGroup'
 import { Icon } from '../components/Icons'
 import { Checkbox, Empty, IconButton, Modal, PageHeader, Tabs } from '../components/ui'
 import { SHOP_CATEGORIES } from '../data/defaults'
@@ -38,6 +39,15 @@ export function Shopping() {
   const { data, update } = useStore()
   const s = data.shopping
   const [tab, setTab] = useState<Tab>('list')
+  const shopGroups = useCollapsibleGroups()
+  const stockGroups = useCollapsibleGroups()
+
+  const changeTab = (next: Tab) => {
+    if (next === tab) return
+    shopGroups.reset()
+    stockGroups.reset()
+    setTab(next)
+  }
   const [edit, setEdit] = useState<ShopItem | null>(null)
   const [stockEdit, setStockEdit] = useState<StockItem | null>(null)
   const [hideBought, setHideBought] = useState(false)
@@ -107,16 +117,14 @@ export function Shopping() {
     const name = edit.name.trim()
     if (!name) return
     // Если своя категория вписана, но кнопка «Добавить» не нажата, добавляем её сами.
-    if (customOpen && customName.trim()) {
-      const cat = addCategory(customName)
-      const item = { ...edit, name, category: cat ?? edit.category }
-      const exists = s.items.some((i) => i.id === edit.id)
-      setItems(exists ? s.items.map((i) => (i.id === edit.id ? item : i)) : [...s.items, item])
-      closeEdit()
-      return
+    const category = customOpen && customName.trim() ? addCategory(customName) ?? edit.category : edit.category
+    const previous = s.items.find((i) => i.id === edit.id)
+    const item = { ...edit, name, category }
+    setItems(previous ? s.items.map((i) => (i.id === edit.id ? item : i)) : [...s.items, item])
+    if (!previous || previous.category !== category) {
+      const known = s.categories.includes(category) || (customOpen && customName.trim())
+      shopGroups.expand(known ? category : OTHER, true)
     }
-    const exists = s.items.some((i) => i.id === edit.id)
-    setItems(exists ? s.items.map((i) => (i.id === edit.id ? { ...edit, name } : i)) : [...s.items, { ...edit, name }])
     closeEdit()
   }
 
@@ -126,6 +134,8 @@ export function Shopping() {
     if (!name) return
     const exists = s.stock.some((i) => i.id === stockEdit.id)
     setStock(exists ? s.stock.map((i) => (i.id === stockEdit.id ? { ...stockEdit, name } : i)) : [...s.stock, { ...stockEdit, name }])
+    const previous = s.stock.find((i) => i.id === stockEdit.id)
+    if (!previous || previous.place !== stockEdit.place) stockGroups.expand(stockEdit.place, true)
     setStockEdit(null)
   }
 
@@ -166,6 +176,7 @@ export function Shopping() {
           items: d.shopping.items.map((i) => (i.category === from ? { ...i, category: to } : i)),
         },
       }))
+      shopGroups.rename(from, to)
       if (edit && edit.category === from) setEdit({ ...edit, category: to })
     }
     setRenaming(null)
@@ -192,6 +203,8 @@ export function Shopping() {
         },
       }
     })
+    shopGroups.remove(c)
+    if (c !== OTHER && shopGroups.isOpen(c)) shopGroups.expand(OTHER)
     if (edit && edit.category === c) setEdit({ ...edit, category: OTHER })
     if (renaming?.from === c) setRenaming(null)
   }
@@ -216,8 +229,8 @@ export function Shopping() {
 
   return (
     <div className="page">
-      <PageHeader title="Покупки и запасы\" subtitle="Списки покупок и запасы дома" />
-      <Tabs tabs={TABS} value={tab} onChange={setTab} />
+      <PageHeader title="Покупки и запасы" subtitle="Списки покупок и запасы дома" />
+      <Tabs tabs={TABS} value={tab} onChange={changeTab} />
 
       {tab === 'list' && (
         <>
@@ -248,9 +261,9 @@ export function Shopping() {
             </div>
           )}
           {s.items.length === 0 && <Empty text="Список покупок пуст. Добавьте первый товар." />}
+          <CollapsibleList>
           {groups.map((g) => (
-            <section key={g.cat} className="card">
-              <h2 className="card-title small-title">{g.cat}</h2>
+            <CollapsibleGroup key={g.cat} groups={shopGroups} id={g.cat} title={g.cat} count={g.items.filter((i) => !i.bought).length} countLabel="Осталось купить">
               <ul className="list">
                 {g.items.map((i) => (
                   <li key={i.id} className={'row' + (i.bought ? ' done' : '')}>
@@ -268,8 +281,9 @@ export function Shopping() {
                   </li>
                 ))}
               </ul>
-            </section>
+            </CollapsibleGroup>
           ))}
+          </CollapsibleList>
         </>
       )}
 
@@ -278,11 +292,11 @@ export function Shopping() {
           <button className="btn primary block" onClick={() => setStockEdit({ id: uid(), name: '', place: 'fridge', qty: '', low: false })}>
             + Добавить запас
           </button>
+          <CollapsibleList>
           {PLACES.map((p) => {
             const items = s.stock.filter((x) => x.place === p.id)
             return (
-              <section key={p.id} className="card">
-                <h2 className="card-title small-title">{p.title}</h2>
+              <CollapsibleGroup key={p.id} groups={stockGroups} id={p.id} title={p.title} count={items.length} countLabel="Товаров в запасах">
                 {items.length === 0 ? (
                   <p className="muted small">Пока пусто</p>
                 ) : (
@@ -314,9 +328,10 @@ export function Shopping() {
                     ))}
                   </ul>
                 )}
-              </section>
+              </CollapsibleGroup>
             )
           })}
+          </CollapsibleList>
         </>
       )}
 

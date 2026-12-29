@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { CollapsibleGroup, CollapsibleList, useCollapsibleGroups, groupItems } from '../components/CollapsibleGroup'
 import { PageHeader } from '../components/ui'
 import { Icon } from '../components/Icons'
 import { useStore } from '../storage/store'
@@ -7,8 +8,19 @@ import { PRINT_TEMPLATES, cloneCopy, findTemplate } from '../templates/printTemp
 
 const ACCENTS = ['#87977C', '#B8795E', '#51483F']
 
+// Наглядная группировка шаблонов. Новые шаблоны без группы попадут в «Другие шаблоны».
+const PRINT_GROUP_BY_ID: Record<string, string> = {
+  'cleaning-checklist': 'Уборка и порядок',
+  'daily-checklist': 'Уборка и порядок',
+  'weekly-planner': 'Планирование',
+  'shopping-list': 'Кухня и покупки',
+  'weekly-menu': 'Кухня и покупки',
+}
+const PRINT_GROUPS = ['Уборка и порядок', 'Планирование', 'Кухня и покупки', 'Другие шаблоны']
+
 export function Printables({ id }: { id?: string }) {
   const { data } = useStore()
+  const groups = useCollapsibleGroups()
   if (id) {
     const tpl = findTemplate(id)
     if (tpl) return <PrintEditor id={id} />
@@ -17,12 +29,15 @@ export function Printables({ id }: { id?: string }) {
     <div className="page">
       <PageHeader title="Распечатай и повесь" subtitle="Шаблоны для печати" />
       <p className="muted">Откройте шаблон, заполните его и распечатайте или сохраните в PDF через окно печати браузера. Ваши правки сохраняются в личной копии, а исходный шаблон всегда можно вернуть.</p>
-      <div className="print-grid">
-        {PRINT_TEMPLATES.map((t) => {
-          const copy = data.print.copies[t.id]
-          const doc = copy ?? t.original
-          return (
-            <a key={t.id} href={'#/print/' + t.id} className="print-card card">
+      <CollapsibleList>
+        {groupItems(PRINT_TEMPLATES, (t) => PRINT_GROUP_BY_ID[t.id] ?? 'Другие шаблоны', PRINT_GROUPS).map((g) => (
+          <CollapsibleGroup key={g.key} groups={groups} id={g.key} title={g.key} count={g.items.length} countLabel="Шаблонов">
+            <div className="print-grid collapsible-inset">
+              {g.items.map((t) => {
+              const copy = data.print.copies[t.id]
+              const doc = copy ?? t.original
+              return (
+              <a key={t.id} href={'#/print/' + t.id} className="print-card card">
               <div className="print-thumb" style={{ borderTopColor: doc.accent }}>
                 <b>{doc.title}</b>
                 <div className="print-thumb-lines">
@@ -34,9 +49,12 @@ export function Printables({ id }: { id?: string }) {
               {copy && <span className="badge">есть ваша копия</span>}
               <span className="btn secondary small-btn">Открыть</span>
             </a>
-          )
-        })}
-      </div>
+              )
+              })}
+            </div>
+          </CollapsibleGroup>
+        ))}
+      </CollapsibleList>
       <p className="hint">Новые шаблоны (меню, бюджет, трекеры и другие) появятся на следующем этапе.</p>
     </div>
   )

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { CollapsibleGroup, CollapsibleList, useCollapsibleGroups } from '../components/CollapsibleGroup'
 import { AddForm, Checkbox, Empty, IconButton, Modal, PageHeader, Progress, Tabs } from '../components/ui'
 import { useStore } from '../storage/store'
 import type { CleanTask } from '../storage/types'
@@ -108,20 +109,18 @@ export function Cleaning() {
   const c = data.cleaning
   const todayIdx = weekdayIndex(todayISO())
   const [weekDay, setWeekDay] = useState<number>(todayIdx)
-  const [roomId, setRoomId] = useState<string>(c.rooms[0]?.id ?? '')
+  const roomGroups = useCollapsibleGroups()
   const [newRoom, setNewRoom] = useState(false)
   const [roomName, setRoomName] = useState('')
 
   const setCleaning = (patch: Partial<typeof c>) => update((d) => ({ ...d, cleaning: { ...d.cleaning, ...patch } }))
-
-  const room = c.rooms.find((r) => r.id === roomId) ?? c.rooms[0]
 
   const addRoom = () => {
     const title = roomName.trim()
     if (!title) return
     const id = uid()
     setCleaning({ rooms: [...c.rooms, { id, title, tasks: [] }] })
-    setRoomId(id)
+    roomGroups.expand(id, true)
     setRoomName('')
     setNewRoom(false)
   }
@@ -129,7 +128,7 @@ export function Cleaning() {
   return (
     <div className="page">
       <PageHeader title="Уборка и порядок" subtitle="Планы и чек-листы по дому" />
-      <Tabs tabs={TABS} value={tab} onChange={setTab} />
+      <Tabs tabs={TABS} value={tab} onChange={(next) => { if (next !== tab) { roomGroups.reset(); setTab(next) } }} />
 
       {tab === 'today' && (
         <section className="card">
@@ -168,12 +167,9 @@ export function Cleaning() {
       )}
 
       {tab === 'rooms' && (
-        <section className="card">
-          <h2 className="card-title">Чек-листы по комнатам</h2>
-          <div className="chips">
-            {c.rooms.map((r) => (
-              <button key={r.id} className={'chip' + (room?.id === r.id ? ' active' : '')} onClick={() => setRoomId(r.id)}>{r.title}</button>
-            ))}
+        <>
+          <div className="sub-title-row">
+            <h2 className="card-title">Чек-листы по комнатам</h2>
             <button className="chip add" onClick={() => setNewRoom(true)}>+ Комната</button>
           </div>
           {newRoom && (
@@ -182,17 +178,18 @@ export function Cleaning() {
               <button className="btn primary" type="submit">Добавить</button>
             </form>
           )}
-          {room ? (
-            <>
-              <div className="sub-title-row">
-                <h3 className="sub-title">{room.title}</h3>
+          {c.rooms.length === 0 && <Empty text="Комнат пока нет. Добавьте первую." />}
+          <CollapsibleList>
+          {c.rooms.map((room) => (
+            <CollapsibleGroup key={room.id} groups={roomGroups} id={room.id} title={room.title} count={room.tasks.filter((t) => !t.done).length} countLabel="Осталось дел">
+              <div className="sub-title-row collapsible-room-actions">
                 {!ROOM_TEMPLATES.some((r) => r.id === room.id) && (
                   <button
                     className="link danger"
                     onClick={() => {
                       if (window.confirm(`Удалить комнату «${room.title}» вместе со списком?`)) {
                         setCleaning({ rooms: c.rooms.filter((r) => r.id !== room.id) })
-                        setRoomId(c.rooms[0]?.id ?? '')
+                        roomGroups.remove(room.id)
                       }
                     }}
                   >
@@ -200,6 +197,7 @@ export function Cleaning() {
                   </button>
                 )}
               </div>
+              <div className="collapsible-inset">
               <TaskList
                 tasks={room.tasks}
                 onChange={(tasks) => setCleaning({ rooms: c.rooms.map((r) => (r.id === room.id ? { ...r, tasks } : r)) })}
@@ -208,11 +206,11 @@ export function Cleaning() {
                   if (tpl) setCleaning({ rooms: c.rooms.map((r) => (r.id === room.id ? { ...r, tasks: tpl.tasks } : r)) })
                 } : undefined}
               />
-            </>
-          ) : (
-            <Empty text="Комнат пока нет. Добавьте первую." />
-          )}
-        </section>
+              </div>
+            </CollapsibleGroup>
+          ))}
+          </CollapsibleList>
+        </>
       )}
 
       {tab === 'general' && (
