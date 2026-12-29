@@ -12,6 +12,7 @@ import { Encyclopedia } from './pages/Encyclopedia'
 import { Finance } from './pages/Finance'
 import { Habits } from './pages/Habits'
 import { More, Settings } from './pages/More'
+import { InstallHelp } from './components/InstallHint'
 
 export default function App() {
   const route = useRoute()
@@ -32,6 +33,7 @@ export default function App() {
     case 'finance': page = <Finance />; break
     case 'habits': page = <Habits />; break
     case 'more': page = <More />; break
+    case 'install': page = <InstallHelp />; break
     case 'settings': page = <Settings />; break
     default:
       page = (

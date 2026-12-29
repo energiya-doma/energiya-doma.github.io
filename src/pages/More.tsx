@@ -18,6 +18,11 @@ export function More() {
             <Icon name="chevronRight" className="chev" />
           </a>
         ))}
+        <a href="#/install" className="more-item card">
+          <span className="ic" style={{ background: '#e3e8dc', color: '#5f6f55' }}><Icon name="download" /></span>
+          <span className="more-text"><b>Как установить на телефон</b><small>Инструкция для iPhone и Android</small></span>
+          <Icon name="chevronRight" className="chev" />
+        </a>
         <a href="#/settings" className="more-item card">
           <span className="ic" style={{ background: '#e7d9c9', color: '#51483F' }}><Icon name="settings" /></span>
           <span className="more-text"><b>Настройки и данные</b><small>Резервная копия, перенос и сброс</small></span>

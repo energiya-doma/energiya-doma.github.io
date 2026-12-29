@@ -4,7 +4,9 @@ import { registerSW } from 'virtual:pwa-register'
 import './styles/app.css'
 import App from './App.tsx'
 import { StoreProvider } from './storage/store'
+import { initInstallHint } from './components/InstallHint'
 
+initInstallHint()
 registerSW({ immediate: true })
 
 createRoot(document.getElementById('root')!).render(

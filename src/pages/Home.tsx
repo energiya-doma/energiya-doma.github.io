@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Icon } from '../components/Icons'
+import { InstallHint } from '../components/InstallHint'
 import { SECTIONS } from '../data/sections'
 import { PHRASES } from '../data/content'
 import { useStore } from '../storage/store'
@@ -103,6 +104,8 @@ export function Home() {
           </a>
           <div className="mascot"><img src={imageUrl(images.mascot)} alt="Домик — хранитель уюта" /></div>
         </section>
+
+        <InstallHint />
       </header>
 
       <div className="sec-h"><h3>Разделы</h3><a href="#/more">Все разделы</a></div>
