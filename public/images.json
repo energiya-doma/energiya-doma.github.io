@@ -12,6 +12,69 @@
     "images/window_plants.webp"
   ],
   "mascot": "images/mascot_house.webp",
+  "_mascots_comment": "Талисманы для главной. Можно менять картинки и названия. По умолчанию используется первый талисман со ссылкой из поля mascot.",
+  "mascots": [
+    {
+      "id": "house",
+      "name": "Домик",
+      "image": "images/mascot_house.webp"
+    },
+    {
+      "id": "cat",
+      "name": "Котик",
+      "image": "images/mascot_cat.webp"
+    },
+    {
+      "id": "dog",
+      "name": "Собачка",
+      "image": "images/mascot_dog.webp"
+    },
+    {
+      "id": "bird",
+      "name": "Птичка",
+      "image": "images/mascot_bird.webp"
+    },
+    {
+      "id": "lion",
+      "name": "Лев",
+      "image": "images/mascot_lion.webp"
+    },
+    {
+      "id": "bunny",
+      "name": "Зайчик",
+      "image": "images/mascot_bunny.webp"
+    },
+    {
+      "id": "fox",
+      "name": "Лисичка",
+      "image": "images/mascot_fox.webp"
+    },
+    {
+      "id": "hedgehog",
+      "name": "Ёжик",
+      "image": "images/mascot_hedgehog.webp"
+    },
+    {
+      "id": "carrot",
+      "name": "Морковка",
+      "image": "images/mascot_carrot.webp"
+    },
+    {
+      "id": "tomato",
+      "name": "Помидорка",
+      "image": "images/mascot_tomato.webp"
+    },
+    {
+      "id": "avocado",
+      "name": "Авокадо",
+      "image": "images/mascot_avocado.webp"
+    },
+    {
+      "id": "broccoli",
+      "name": "Брокколи",
+      "image": "images/mascot_broccoli.webp"
+    }
+  ],
   "interior": "images/interior_morning.webp",
   "tea": "images/tea_home.webp",
   "inspiration": "images/nature_hills.webp"

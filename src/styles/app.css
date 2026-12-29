@@ -438,3 +438,17 @@ textarea.input { resize: vertical; }
   body.print-quote #quote-print { min-height: 120mm; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* ---------- Выбор талисмана ---------- */
+button.mascot { display: block; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button.mascot:focus-visible, .mascot-option:focus-visible { outline: 3px solid var(--terra-dark); outline-offset: -3px; }
+.mascot-edit { position: absolute; right: 6px; top: 6px; width: 23px; height: 23px; border-radius: 50%; background: rgba(251,248,243,.9); color: var(--sage-dark); padding: 5px; box-shadow: 0 1px 4px rgba(81,72,63,.12); pointer-events: none; }
+.mascot-intro { color: var(--muted); font-size: 14px; margin-top: -6px; }
+.mascot-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.mascot-option { position: relative; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 4px 3px 7px; border: 2px solid var(--line); border-radius: 18px; background: var(--powder); color: var(--graphite); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.mascot-option.selected { border-color: var(--sage-dark); background: var(--powder); box-shadow: inset 0 0 0 1px var(--sage-dark); }
+.mascot-option-img { display: block; width: 100%; aspect-ratio: 1.12 / 1; overflow: hidden; border-radius: 13px; }
+.mascot-option-img img { width: 100%; height: 100%; object-fit: cover; mix-blend-mode: multiply; }
+.mascot-option-name { display: block; max-width: 100%; font-size: 13px; line-height: 1.3; font-weight: 800; text-align: center; overflow-wrap: anywhere; }
+.mascot-check { position: absolute; right: 5px; top: 5px; width: 22px; height: 22px; padding: 4px; border-radius: 50%; background: var(--sage-dark); color: #fff; }
+@media (min-width: 600px) { .mascot-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

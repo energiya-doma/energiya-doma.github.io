@@ -1,10 +1,17 @@
 import { useEffect, useState } from 'react'
 
+export interface MascotOption {
+  id: string
+  name: string
+  image: string
+}
+
 export interface ImageConfig {
   dayCard: string
   /** Набор картинок для «Карточки дня»: каждый день следующая. */
   dayCards?: string[]
   mascot: string
+  mascots?: MascotOption[]
   interior: string
   tea: string
   inspiration: string
