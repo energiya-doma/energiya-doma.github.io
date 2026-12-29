@@ -453,3 +453,21 @@ button.mascot:focus-visible, .mascot-option:focus-visible { outline: 3px solid v
 .mascot-check { position: absolute; right: 5px; top: 5px; width: 22px; height: 22px; padding: 4px; border-radius: 50%; background: var(--sage-dark); color: #fff; }
 @media (min-width: 600px) { .mascot-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .mascot-icon-note { margin: 0; padding: 10px 12px; border-radius: 14px; background: #F5F0E7; color: #51483F; line-height: 1.4; }
+
+/* Категории покупок */
+.cats-link { align-self: center; margin-top: -4px; }
+.custom-cat { margin-top: 8px; }
+.custom-cat .input, .cat-rename .input, .field .add-form .input { min-width: 0; }
+.field-error { color: var(--danger); font-size: 13px; font-weight: 700; margin: 4px 0 0; }
+.cat-manage { gap: 0; }
+.cat-manage-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--sand); min-width: 0; }
+.cat-manage-row:last-child { border-bottom: none; }
+.cat-manage-row .row-text { flex: 1; min-width: 0; }
+.cat-manage-row .row-title { overflow-wrap: anywhere; }
+.cat-manage-row .row-actions { display: flex; align-items: center; gap: 0; flex: none; }
+.cat-manage-row .icon-btn.small:disabled { opacity: .3; }
+.cat-rename { flex: 1; min-width: 0; }
+.cat-rename .add-form { align-items: center; }
+@media (max-width: 380px) {
+  .cat-manage-row .icon-btn.small { width: 28px; height: 28px; padding: 6px; }
+}

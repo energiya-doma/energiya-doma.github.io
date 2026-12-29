@@ -1,5 +1,7 @@
 import { useState } from 'react'
+import { Icon } from '../components/Icons'
 import { Checkbox, Empty, IconButton, Modal, PageHeader, Tabs } from '../components/ui'
+import { SHOP_CATEGORIES } from '../data/defaults'
 import { useStore } from '../storage/store'
 import type { ShopItem, StockItem, StockPlace } from '../storage/types'
 import { formatMoney, formatShort, uid } from '../utils/dates'
@@ -10,6 +12,20 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'list', label: 'Список покупок' },
   { id: 'stock', label: 'Запасы дома' },
 ]
+
+const CUSTOM_OPTION = '__custom__'
+const OTHER = 'Другое'
+
+/** Стандартные категории можно переименовать и переставить, но не удалить: на них опирается перенос из меню. */
+const isDefaultCategory = (c: string) => SHOP_CATEGORIES.includes(c)
+
+function pluralItems(n: number): string {
+  const m10 = n % 10
+  const m100 = n % 100
+  if (m10 === 1 && m100 !== 11) return n + ' товар'
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return n + ' товара'
+  return n + ' товаров'
+}
 
 const PLACES: { id: StockPlace; title: string }[] = [
   { id: 'fridge', title: 'Холодильник' },
@@ -25,6 +41,14 @@ export function Shopping() {
   const [edit, setEdit] = useState<ShopItem | null>(null)
   const [stockEdit, setStockEdit] = useState<StockItem | null>(null)
   const [hideBought, setHideBought] = useState(false)
+  const [customOpen, setCustomOpen] = useState(false)
+  const [customName, setCustomName] = useState('')
+  const [customError, setCustomError] = useState('')
+  const [catsOpen, setCatsOpen] = useState(false)
+  const [manageNew, setManageNew] = useState('')
+  const [manageError, setManageError] = useState('')
+  const [renaming, setRenaming] = useState<{ from: string; value: string } | null>(null)
+  const [renameError, setRenameError] = useState('')
 
   const setItems = (items: ShopItem[]) => update((d) => ({ ...d, shopping: { ...d.shopping, items } }))
   const setStock = (stock: StockItem[]) => update((d) => ({ ...d, shopping: { ...d.shopping, stock } }))
@@ -40,13 +64,60 @@ export function Shopping() {
   const other = s.items.filter((i) => !known.has(i.category) && !(hideBought && i.bought))
   if (other.length) groups.push({ cat: 'Другое', items: other })
 
+  const closeEdit = () => {
+    setEdit(null)
+    setCustomOpen(false)
+    setCustomName('')
+    setCustomError('')
+  }
+
+  const findCategory = (name: string) => s.categories.find((c) => c.toLowerCase() === name.toLowerCase())
+
+  /** Добавляет свою категорию перед «Другое» и возвращает её название (или уже существующее). */
+  const addCategory = (raw: string): string | null => {
+    const c = raw.trim().replace(/\s+/g, ' ')
+    if (!c) return null
+    const existing = findCategory(c)
+    if (existing) return existing
+    update((d) => {
+      const cats = d.shopping.categories.slice()
+      if (cats.some((x) => x.toLowerCase() === c.toLowerCase())) return d
+      const other = cats.indexOf(OTHER)
+      cats.splice(other >= 0 ? other : cats.length, 0, c)
+      return { ...d, shopping: { ...d.shopping, categories: cats } }
+    })
+    return c
+  }
+
+  const addCustomFromSheet = () => {
+    const c = customName.trim()
+    if (!c) {
+      setCustomError('Введите название категории')
+      return
+    }
+    const name = addCategory(c)
+    if (edit && name) setEdit({ ...edit, category: name })
+    setCustomOpen(false)
+    setCustomName('')
+    setCustomError('')
+  }
+
   const saveItem = () => {
     if (!edit) return
     const name = edit.name.trim()
     if (!name) return
+    // Если своя категория вписана, но кнопка «Добавить» не нажата, добавляем её сами.
+    if (customOpen && customName.trim()) {
+      const cat = addCategory(customName)
+      const item = { ...edit, name, category: cat ?? edit.category }
+      const exists = s.items.some((i) => i.id === edit.id)
+      setItems(exists ? s.items.map((i) => (i.id === edit.id ? item : i)) : [...s.items, item])
+      closeEdit()
+      return
+    }
     const exists = s.items.some((i) => i.id === edit.id)
     setItems(exists ? s.items.map((i) => (i.id === edit.id ? { ...edit, name } : i)) : [...s.items, { ...edit, name }])
-    setEdit(null)
+    closeEdit()
   }
 
   const saveStock = () => {
@@ -58,15 +129,103 @@ export function Shopping() {
     setStockEdit(null)
   }
 
+  const moveCategory = (index: number, dir: -1 | 1) => {
+    update((d) => {
+      const cats = d.shopping.categories.slice()
+      const j = index + dir
+      if (index < 0 || j < 0 || j >= cats.length) return d
+      ;[cats[index], cats[j]] = [cats[j], cats[index]]
+      return { ...d, shopping: { ...d.shopping, categories: cats } }
+    })
+  }
+
+  const startRename = (c: string) => {
+    setRenaming({ from: c, value: c })
+    setRenameError('')
+  }
+
+  const applyRename = () => {
+    if (!renaming) return
+    const from = renaming.from
+    const to = renaming.value.trim().replace(/\s+/g, ' ')
+    if (!to) {
+      setRenameError('Введите название категории')
+      return
+    }
+    if (to !== from) {
+      const clash = findCategory(to)
+      if (clash && clash !== from) {
+        setRenameError('Категория «' + clash + '» уже есть')
+        return
+      }
+      update((d) => ({
+        ...d,
+        shopping: {
+          ...d.shopping,
+          categories: d.shopping.categories.map((c) => (c === from ? to : c)),
+          items: d.shopping.items.map((i) => (i.category === from ? { ...i, category: to } : i)),
+        },
+      }))
+      if (edit && edit.category === from) setEdit({ ...edit, category: to })
+    }
+    setRenaming(null)
+    setRenameError('')
+  }
+
+  const deleteCategory = (c: string) => {
+    if (isDefaultCategory(c)) return
+    const count = s.items.filter((i) => i.category === c).length
+    const one = count % 10 === 1 && count % 100 !== 11
+    const question = count
+      ? 'Удалить категорию «' + c + '»? ' + pluralItems(count) + ' из неё ' + (one ? 'перейдёт' : 'перейдут') + ' в «Другое».'
+      : 'Удалить категорию «' + c + '»?'
+    if (!window.confirm(question)) return
+    update((d) => {
+      const cats = d.shopping.categories.filter((x) => x !== c)
+      if (!cats.includes(OTHER)) cats.push(OTHER)
+      return {
+        ...d,
+        shopping: {
+          ...d.shopping,
+          categories: cats,
+          items: d.shopping.items.map((i) => (i.category === c ? { ...i, category: OTHER } : i)),
+        },
+      }
+    })
+    if (edit && edit.category === c) setEdit({ ...edit, category: OTHER })
+    if (renaming?.from === c) setRenaming(null)
+  }
+
+  const addFromManage = () => {
+    const c = manageNew.trim()
+    if (!c) {
+      setManageError('Введите название категории')
+      return
+    }
+    addCategory(c)
+    setManageNew('')
+    setManageError('')
+  }
+
+  const openEdit = (item: ShopItem) => {
+    setCustomOpen(false)
+    setCustomName('')
+    setCustomError('')
+    setEdit(item)
+  }
+
   return (
     <div className="page">
-      <PageHeader title="Покупки и запасы" subtitle="Списки покупок и запасы дома" />
+      <PageHeader title="Покупки и запасы\" subtitle="Списки покупок и запасы дома" />
       <Tabs tabs={TABS} value={tab} onChange={setTab} />
 
       {tab === 'list' && (
         <>
-          <button className="btn primary block" onClick={() => setEdit({ id: uid(), name: '', category: s.categories[0] ?? 'Другое', qty: '', bought: false })}>
+          <button className="btn primary block" onClick={() => openEdit({ id: uid(), name: '', category: s.categories[0] ?? 'Другое', qty: '', bought: false })}>
             + Добавить товар
+          </button>
+          <button className="link center cats-link" onClick={() => { setCatsOpen(true); setManageError(''); setRenaming(null) }}>
+            Категории
           </button>
           {s.items.length > 0 && (
             <div className="summary">
@@ -96,14 +255,14 @@ export function Shopping() {
                 {g.items.map((i) => (
                   <li key={i.id} className={'row' + (i.bought ? ' done' : '')}>
                     <Checkbox checked={i.bought} onChange={() => setItems(s.items.map((x) => (x.id === i.id ? { ...x, bought: !x.bought } : x)))} label="Отметить купленным" />
-                    <div className="row-text" onClick={() => setEdit({ ...i })}>
+                    <div className="row-text" onClick={() => openEdit({ ...i })}>
                       <span className="row-title">{i.name}</span>
                       {(i.qty || i.price || i.fromMenu) && (
                         <span className="row-sub">{[i.qty ?? '', i.price ? formatMoney(i.price) : '', i.fromMenu ? 'из меню' : ''].filter(Boolean).join(' · ')}</span>
                       )}
                     </div>
                     <div className="row-actions">
-                      <IconButton icon="edit" label="Изменить" onClick={() => setEdit({ ...i })} />
+                      <IconButton icon="edit" label="Изменить" onClick={() => openEdit({ ...i })} />
                       <IconButton icon="trash" label="Удалить" danger onClick={() => setItems(s.items.filter((x) => x.id !== i.id))} />
                     </div>
                   </li>
@@ -162,17 +321,57 @@ export function Shopping() {
       )}
 
       {edit && (
-        <Modal title={s.items.some((i) => i.id === edit.id) ? 'Изменить товар' : 'Новый товар'} onClose={() => setEdit(null)}>
+        <Modal title={s.items.some((i) => i.id === edit.id) ? 'Изменить товар' : 'Новый товар'} onClose={closeEdit}>
           <label className="field">
             <span>Название</span>
             <input className="input" value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} autoFocus />
           </label>
-          <label className="field">
+          <div className="field">
             <span>Категория</span>
-            <select className="input" value={edit.category} onChange={(e) => setEdit({ ...edit, category: e.target.value })}>
+            <select
+              className="input"
+              aria-label="Категория"
+              value={customOpen ? CUSTOM_OPTION : edit.category}
+              onChange={(e) => {
+                if (e.target.value === CUSTOM_OPTION) {
+                  setCustomOpen(true)
+                  setCustomError('')
+                  return
+                }
+                setCustomOpen(false)
+                setCustomName('')
+                setCustomError('')
+                setEdit({ ...edit, category: e.target.value })
+              }}
+            >
               {s.categories.map((c) => <option key={c} value={c}>{c}</option>)}
+              {!s.categories.includes(edit.category) && <option value={edit.category}>{edit.category}</option>}
+              <option value={CUSTOM_OPTION}>+ Своя категория…</option>
             </select>
-          </label>
+            {customOpen && (
+              <div className="custom-cat">
+                <div className="add-form">
+                  <input
+                    className="input"
+                    value={customName}
+                    onChange={(e) => { setCustomName(e.target.value); setCustomError('') }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault()
+                        addCustomFromSheet()
+                      }
+                    }}
+                    placeholder="Название новой категории"
+                    aria-label="Название новой категории"
+                    maxLength={40}
+                    autoFocus
+                  />
+                  <button className="btn secondary" type="button" onClick={addCustomFromSheet}>Добавить</button>
+                </div>
+                {customError && <p className="field-error">{customError}</p>}
+              </div>
+            )}
+          </div>
           <div className="field-row">
             <label className="field">
               <span>Количество</span>
@@ -191,8 +390,89 @@ export function Shopping() {
             </label>
           </div>
           <div className="btn-row end">
-            <button className="btn ghost" onClick={() => setEdit(null)}>Отмена</button>
+            <button className="btn ghost" onClick={closeEdit}>Отмена</button>
             <button className="btn primary" onClick={saveItem}>Сохранить</button>
+          </div>
+        </Modal>
+      )}
+
+      {catsOpen && (
+        <Modal title="Категории" onClose={() => { setCatsOpen(false); setRenaming(null) }}>
+          <p className="muted small">Здесь можно добавить свою категорию, переименовать любую, поменять порядок стрелками и удалить свои категории.</p>
+          <ul className="list cat-manage">
+            {s.categories.map((c, index) => {
+              const count = s.items.filter((i) => i.category === c).length
+              const own = !isDefaultCategory(c)
+              const isRenaming = renaming?.from === c
+              return (
+                <li key={c} className="cat-manage-row">
+                  {isRenaming && renaming ? (
+                    <div className="cat-rename">
+                      <div className="add-form">
+                        <input
+                          className="input"
+                          value={renaming.value}
+                          onChange={(e) => { setRenaming({ from: c, value: e.target.value }); setRenameError('') }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault()
+                              applyRename()
+                            }
+                          }}
+                          aria-label={'Новое название категории ' + c}
+                          maxLength={40}
+                          autoFocus
+                        />
+                        <IconButton icon="check" label="Сохранить название" onClick={applyRename} />
+                        <IconButton icon="close" label="Отменить переименование" onClick={() => { setRenaming(null); setRenameError('') }} />
+                      </div>
+                      {renameError && <p className="field-error">{renameError}</p>}
+                    </div>
+                  ) : (
+                    <>
+                      <div className="row-text">
+                        <span className="row-title">{c}</span>
+                        <span className="row-sub">{count ? pluralItems(count) : 'Пока пусто'}{own ? ' · своя' : ''}</span>
+                      </div>
+                      <div className="row-actions">
+                        <button type="button" className="icon-btn small" aria-label={'Выше: ' + c} title="Выше" disabled={index === 0} onClick={() => moveCategory(index, -1)}>
+                          <Icon name="up" />
+                        </button>
+                        <button type="button" className="icon-btn small" aria-label={'Ниже: ' + c} title="Ниже" disabled={index === s.categories.length - 1} onClick={() => moveCategory(index, 1)}>
+                          <Icon name="down" />
+                        </button>
+                        <IconButton icon="edit" label={'Переименовать: ' + c} onClick={() => startRename(c)} />
+                        {own && <IconButton icon="trash" label={'Удалить: ' + c} danger onClick={() => deleteCategory(c)} />}
+                      </div>
+                    </>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+          <div className="field">
+            <span>Новая категория</span>
+            <div className="add-form">
+              <input
+                className="input"
+                value={manageNew}
+                onChange={(e) => { setManageNew(e.target.value); setManageError('') }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    addFromManage()
+                  }
+                }}
+                placeholder="Например, Сладости к чаю"
+                aria-label="Новая категория"
+                maxLength={40}
+              />
+              <button className="btn secondary" type="button" onClick={addFromManage}>Добавить</button>
+            </div>
+            {manageError && <p className="field-error">{manageError}</p>}
+          </div>
+          <div className="btn-row end">
+            <button className="btn primary" onClick={() => { setCatsOpen(false); setRenaming(null) }}>Готово</button>
           </div>
         </Modal>
       )}

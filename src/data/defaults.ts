@@ -3,7 +3,7 @@ import type {
 } from '../storage/types'
 import { todayISO, uid } from '../utils/dates'
 
-export const DATA_VERSION = 1
+export const DATA_VERSION = 2
 
 const t = (title: string): CleanTask => ({ id: uid(), title, done: false })
 
@@ -95,7 +95,7 @@ export function makeSampleRecipes(): Recipe[] {
   ]
 }
 
-export const SHOP_CATEGORIES = ['Овощи и фрукты', 'Молочные продукты', 'Мясо и рыба', 'Бакалея', 'Хлеб и выпечка', 'Напитки', 'Бытовая химия', 'Для дома', 'Другое']
+export const SHOP_CATEGORIES = ['Овощи и фрукты', 'Молочные продукты', 'Мясо и рыба', 'Бакалея', 'Хлеб и выпечка', 'Сладости', 'Напитки', 'Бытовая химия', 'Для дома', 'Другое']
 
 export const PLANNER_CATEGORIES = ['Дом', 'Семья', 'Работа', 'Покупки', 'Личное', 'Другое']
 
@@ -148,6 +148,35 @@ export function createDefaultData(): AppData {
   }
 }
 
+
+/**
+ * Категории покупок: у сохранённых ранее списков один раз добавляем «Сладости»
+ * (после «Хлеб и выпечка»), не трогая товары и порядок остальных категорий.
+ */
+function normalizeShopping(base: AppData['shopping'], saved: Partial<AppData['shopping']> | undefined, savedVersion: unknown): AppData['shopping'] {
+  const merged = { ...base, ...(saved ?? {}) }
+  let categories = Array.isArray(merged.categories) ? merged.categories.filter((c) => typeof c === 'string') : base.categories.slice()
+  const items = Array.isArray(merged.items) ? merged.items : []
+  const alreadyMigrated = typeof savedVersion === 'number' && savedVersion >= 2
+  if (saved && !alreadyMigrated && !categories.includes('Сладости')) {
+    categories = categories.slice()
+    const after = categories.indexOf('Хлеб и выпечка')
+    const before = categories.indexOf('Напитки')
+    const other = categories.indexOf('Другое')
+    const at = after >= 0 ? after + 1 : before >= 0 ? before : other >= 0 ? other : categories.length
+    categories.splice(at, 0, 'Сладости')
+  }
+  // Категории товаров, которых нет в списке (например, после переименования), показываем отдельно.
+  for (const it of items) {
+    if (it && typeof it.category === 'string' && it.category && !categories.includes(it.category) && it.category !== 'Другое') {
+      categories = categories.slice()
+      const other = categories.indexOf('Другое')
+      categories.splice(other >= 0 ? other : categories.length, 0, it.category)
+    }
+  }
+  return { ...merged, categories, items, stock: Array.isArray(merged.stock) ? merged.stock : base.stock }
+}
+
 /** Дополняет сохранённые данные недостающими полями (на случай обновления версии). */
 export function normalizeData(saved: Partial<AppData> | undefined): AppData {
   const base = createDefaultData()
@@ -159,7 +188,7 @@ export function normalizeData(saved: Partial<AppData> | undefined): AppData {
     cleaning: { ...base.cleaning, ...(saved.cleaning ?? {}) },
     planner: { ...base.planner, ...(saved.planner ?? {}) },
     menu: { ...base.menu, ...(saved.menu ?? {}) },
-    shopping: { ...base.shopping, ...(saved.shopping ?? {}) },
+    shopping: normalizeShopping(base.shopping, saved.shopping, saved.version),
     habits: { ...base.habits, ...(saved.habits ?? {}) },
     finance: { ...base.finance, ...(saved.finance ?? {}) },
     inspiration: { ...base.inspiration, ...(saved.inspiration ?? {}) },
