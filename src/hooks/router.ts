@@ -1,8 +1,17 @@
 import { useEffect, useState } from 'react'
 
+/** Старая ссылка на удалённую страницу ведёт на главную. */
+function redirectLegacyRoute() {
+  const h = window.location.hash.replace(/^#/, '')
+  if (h.split('/').filter(Boolean)[0] === 'install') {
+    window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search + '#/')
+  }
+}
+
 /** Простой роутер на hash: работает на GitHub Pages без настройки сервера. */
 export function useRoute(): string {
   const read = () => {
+    redirectLegacyRoute()
     const h = window.location.hash.replace(/^#/, '')
     return h || '/'
   }

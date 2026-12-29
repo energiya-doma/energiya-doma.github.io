@@ -7,7 +7,7 @@ const NAV: { path: string; label: string; icon: IconName; match: string[] }[] = 
   { path: '/planner', label: 'Планер', icon: 'calendar', match: ['/planner'] },
   { path: '/shopping', label: 'Покупки', icon: 'bag', match: ['/shopping'] },
   { path: '/print', label: 'Шаблоны', icon: 'doc', match: ['/print'] },
-  { path: '/more', label: 'Ещё', icon: 'dots', match: ['/more', '/settings', '/install', '/cleaning', '/menu', '/inspiration', '/encyclopedia', '/finance', '/habits'] },
+  { path: '/more', label: 'Ещё', icon: 'dots', match: ['/more', '/settings', '/cleaning', '/menu', '/inspiration', '/encyclopedia', '/finance', '/habits'] },
 ]
 
 export function Layout({ route, children }: { route: string; children: ReactNode }) {

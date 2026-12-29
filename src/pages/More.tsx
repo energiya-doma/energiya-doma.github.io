@@ -18,11 +18,6 @@ export function More() {
             <Icon name="chevronRight" className="chev" />
           </a>
         ))}
-        <a href="#/install" className="more-item card">
-          <span className="ic" style={{ background: '#e3e8dc', color: '#5f6f55' }}><Icon name="download" /></span>
-          <span className="more-text"><b>Как установить на телефон</b><small>Инструкция для iPhone и Android</small></span>
-          <Icon name="chevronRight" className="chev" />
-        </a>
         <a href="#/settings" className="more-item card">
           <span className="ic" style={{ background: '#e7d9c9', color: '#51483F' }}><Icon name="settings" /></span>
           <span className="more-text"><b>Настройки и данные</b><small>Резервная копия, перенос и сброс</small></span>
@@ -95,11 +90,6 @@ export function Settings() {
           }}
         />
         {status && <p className="status">{status}</p>}
-      </section>
-
-      <section className="card">
-        <h2 className="card-title">Установка на главный экран</h2>
-        <p className="muted">Приложение можно добавить на главный экран телефона через меню браузера: «На экран “Домой”» в Safari или «Установить приложение» в Chrome. После первой загрузки основные разделы работают без интернета.</p>
       </section>
 
       <section className="card">

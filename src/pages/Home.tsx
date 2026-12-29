@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { Icon } from '../components/Icons'
-import { InstallHint } from '../components/InstallHint'
 import { MascotPicker } from '../components/Mascot'
 import { PlanSlides } from '../components/PlanSlides'
 import { SECTIONS } from '../data/sections'
@@ -108,8 +107,6 @@ export function Home() {
         </section>
 
         <PlanSlides now={now} />
-
-        <InstallHint />
       </header>
 
       <div className="sec-h"><h3>Разделы</h3><a href="#/more">Все разделы</a></div>
