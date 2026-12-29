@@ -92,7 +92,7 @@ export function Home() {
         <section className="today">
           <a className="tcard" href="#/planner">
             <div className="t1">
-              <span className="nw">Сегодня: {tasksTotal} {plural(tasksTotal, 'задача', 'задачи', 'задач')}</span>{' · '}<span className="nw">{events.length} {plural(events.length, 'событие', 'события', 'событий')}</span>
+              <span className="nw">Сегодня: {tasksTotal} {plural(tasksTotal, 'задача', 'задачи', 'задач')}</span><br /><span className="nw">{events.length} {plural(events.length, 'событие', 'события', 'событий')}</span>
             </div>
             <div className="t2">Выполнено {tasksDone} из {tasksTotal} {plural(tasksTotal, 'задачи', 'задач', 'задач')}</div>
             <div className="segs">
