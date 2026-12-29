@@ -28,5 +28,13 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <script>
+      // GoatCounter: первый просмотр тоже учитывает раздел из hash-адреса.
+      window.goatcounter = window.goatcounter || {};
+      window.goatcounter.path = function () {
+        return window.location.hash.replace(/^#/, '') || '/';
+      };
+    </script>
+    <script data-goatcounter="https://energiya-doma.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
   </body>
 </html>
