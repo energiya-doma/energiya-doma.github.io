@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Icon } from '../components/Icons'
 import { InstallHint } from '../components/InstallHint'
+import { PlanSlides } from '../components/PlanSlides'
 import { SECTIONS } from '../data/sections'
 import { PHRASES } from '../data/content'
 import { useStore } from '../storage/store'
@@ -104,6 +105,8 @@ export function Home() {
           </a>
           <div className="mascot"><img src={imageUrl(images.mascot)} alt="Домик — хранитель уюта" /></div>
         </section>
+
+        <PlanSlides now={now} />
 
         <InstallHint />
       </header>

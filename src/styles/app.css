@@ -369,6 +369,61 @@ textarea.input { resize: vertical; }
 .install-later { min-height: 36px; padding: 4px 2px; font-size: 13.5px; font-weight: 800; color: var(--terra-dark); }
 .install-later:first-child { margin-right: auto; color: var(--muted); }
 
+
+/* Слайды активных записей планера на главной */
+.plan-slides {
+  margin-top: 12px;
+  background: #fbf8f3;
+  border: 1px solid var(--sand);
+  border-radius: 24px;
+  overflow: hidden;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  min-width: 0;
+}
+.plan-viewport { position: relative; overflow: hidden; }
+.plan-slide { width: 100%; min-width: 0; background: #fbf8f3; }
+.plan-slide.outgoing { position: absolute; inset: 0; pointer-events: none; }
+.plan-slide.in-right { animation: planInRight .45s cubic-bezier(.22,.8,.3,1) both; }
+.plan-slide.in-left { animation: planInLeft .45s cubic-bezier(.22,.8,.3,1) both; }
+.plan-slide.out-left { animation: planOutLeft .45s cubic-bezier(.22,.8,.3,1) both; }
+.plan-slide.out-right { animation: planOutRight .45s cubic-bezier(.22,.8,.3,1) both; }
+@keyframes planInRight { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes planInLeft { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+@keyframes planOutLeft { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+@keyframes planOutRight { from { transform: translateX(0); } to { transform: translateX(100%); } }
+.plan-slide-inner { display: flex; align-items: center; gap: 10px; padding: 14px 16px 4px; height: 100%; }
+.plan-slide-link { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.plan-labels { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.plan-label { font-size: 11.5px; font-weight: 900; padding: 3px 9px; border-radius: 999px; background: #e3e8dc; color: var(--sage-dark); }
+.plan-label.event { background: #f1ddd2; color: var(--terra-dark); }
+.plan-category { font-size: 12px; font-weight: 700; color: var(--muted); max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plan-overdue { font-size: 11.5px; font-weight: 900; color: var(--danger); background: #f6e3da; border-radius: 999px; padding: 3px 8px; }
+.plan-title {
+  font-size: 18px; font-weight: 900; line-height: 1.22;
+  min-height: 2.44em;
+  overflow: hidden; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+.plan-date { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.plan-date svg { width: 16px; height: 16px; flex: none; }
+.plan-done { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 2px solid var(--sage); color: var(--sage-dark); padding: 10px; background: #fff; }
+.plan-done:active { background: var(--sage); color: #fff; }
+.plan-dots { display: flex; justify-content: center; align-items: center; padding: 4px 8px 4px; }
+.plan-dot { width: 20px; height: 24px; display: flex; align-items: center; justify-content: center; padding: 0; }
+.plan-dot::before { content: ""; display: block; width: 7px; height: 7px; border-radius: 999px; background: var(--sand); transition: width .2s, background .2s; }
+.plan-dot.active::before { width: 16px; background: var(--terra); }
+.plan-slide-inner:last-child { padding-bottom: 14px; }
+.plan-empty { display: flex; align-items: center; gap: 14px; padding: 16px; }
+.plan-empty-ic { width: 46px; height: 46px; flex: none; border-radius: 16px; padding: 11px; background: var(--powder); color: var(--terra-dark); }
+.plan-empty-text { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.plan-empty-text p { font-size: 15px; font-weight: 800; line-height: 1.3; }
+@media (prefers-reduced-motion: reduce) {
+  .plan-slide, .plan-slide.in-right, .plan-slide.in-left, .plan-slide.out-left, .plan-slide.out-right { animation: none; transition: none; }
+  .plan-dot::before { transition: none; }
+}
+
 /* ---------- Печать ---------- */
 @page { size: A4; margin: 12mm; }
 @media print {

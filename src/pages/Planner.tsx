@@ -34,13 +34,18 @@ interface Draft {
   note: string
 }
 
-export function Planner() {
+export function Planner({ itemId }: { itemId?: string }) {
   const { data, update } = useStore()
   const p = data.planner
   const today = todayISO()
+  const initial = itemId ? p.items.find((i) => i.id === itemId) : undefined
   const [view, setView] = useState<View>('day')
-  const [selected, setSelected] = useState(today)
-  const [draft, setDraft] = useState<Draft | null>(null)
+  const [selected, setSelected] = useState(initial?.date ?? today)
+  const [draft, setDraft] = useState<Draft | null>(() => {
+    if (initial) return { id: initial.id, title: initial.title, date: initial.date, time: initial.time ?? '', kind: initial.kind, category: initial.category, note: initial.note ?? '' }
+    if (itemId === 'new') return { title: '', date: today, time: '', kind: 'task', category: p.categories[0] ?? 'Дом', note: '' }
+    return null
+  })
   const [newCategory, setNewCategory] = useState('')
   const [showImportant, setShowImportant] = useState(false)
 

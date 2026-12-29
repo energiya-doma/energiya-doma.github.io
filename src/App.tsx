@@ -24,7 +24,7 @@ export default function App() {
   switch (base) {
     case '': page = <Home />; break
     case 'cleaning': page = <Cleaning />; break
-    case 'planner': page = <Planner />; break
+    case 'planner': page = <Planner key={parts[1] ?? 'planner'} itemId={parts[1]} />; break
     case 'menu': page = <Menu />; break
     case 'shopping': page = <Shopping />; break
     case 'print': page = <Printables id={parts[1]} />; break
