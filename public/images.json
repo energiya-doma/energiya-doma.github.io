@@ -1,0 +1,8 @@
+{
+  "_comment": "Пути к изображениям. Чтобы заменить картинку, положите новый файл в public/images и укажите здесь его имя. Код менять не нужно.",
+  "dayCard": "images/nature_hills.webp",
+  "mascot": "images/mascot_house.webp",
+  "interior": "images/interior_morning.webp",
+  "tea": "images/tea_home.webp",
+  "inspiration": "images/nature_hills.webp"
+}
