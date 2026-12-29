@@ -4,7 +4,8 @@ import { Icon } from '../components/Icons'
 import { useStore } from '../storage/store'
 import type { Dish, MealKey, Recipe } from '../storage/types'
 import { MEALS, makeSampleMenu } from '../data/defaults'
-import { WEEKDAYS, todayISO, uid, weekdayIndex } from '../utils/dates'
+import { WEEKDAYS, WEEKDAYS_SHORT, todayISO, uid, weekdayIndex } from '../utils/dates'
+import { ingredientName, parseRecipeText } from '../utils/recipeParser'
 
 type Tab = 'week' | 'recipes'
 
@@ -12,6 +13,24 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'week', label: 'Меню на неделю' },
   { id: 'recipes', label: 'Мои рецепты' },
 ]
+
+interface ImportState {
+  text: string
+  parsed: boolean
+  title: string
+  ingredients: string
+  steps: string
+  day: string
+  meal: MealKey
+  addToMenu: boolean
+  addToShopping: boolean
+}
+
+interface PlanTarget {
+  recipe: Recipe
+  day: string
+  meal: MealKey
+}
 
 interface DishDraft {
   day: string
@@ -34,6 +53,8 @@ export function Menu() {
   const [draft, setDraft] = useState<DishDraft | null>(null)
   const [recipe, setRecipe] = useState<Recipe | null>(null)
   const [message, setMessage] = useState('')
+  const [imp, setImp] = useState<ImportState | null>(null)
+  const [plan, setPlan] = useState<PlanTarget | null>(null)
 
   const dayMenu = m.week[String(day)] ?? { breakfast: [], lunch: [], dinner: [], snack: [] }
 
@@ -84,6 +105,67 @@ export function Menu() {
     setTimeout(() => setMessage(added ? `${label}: добавлено в список покупок — ${added}.` : 'Все ингредиенты уже есть в списке покупок.'), 0)
   }
 
+  const parseImport = () => {
+    if (!imp) return
+    const p = parseRecipeText(imp.text)
+    setImp({ ...imp, parsed: true, title: p.title, ingredients: p.ingredients.join('\n'), steps: p.steps.map((x, i) => (i + 1) + '. ' + x).join('\n') })
+  }
+
+  const saveImport = () => {
+    if (!imp) return
+    const name = imp.title.trim()
+    if (!name) return
+    const ingredients = imp.ingredients.split('\n').map((x) => x.trim()).filter(Boolean)
+    const steps = imp.steps.split('\n').map((x) => x.trim()).filter(Boolean)
+    const note = steps.join('\n')
+    const rec: Recipe = { id: uid(), name, ingredients, note: note || undefined, favorite: false }
+    const dayKey = imp.day
+    const mealKey = imp.meal
+    let added = 0
+    update((s) => {
+      const recipes = [...s.menu.recipes, rec]
+      let week = s.menu.week
+      if (imp.addToMenu) {
+        const dm = week[dayKey] ?? { breakfast: [], lunch: [], dinner: [], snack: [] }
+        const dish: Dish = { id: uid(), name, ingredients, note: note || undefined }
+        week = { ...week, [dayKey]: { ...dm, [mealKey]: [...(dm[mealKey] ?? []), dish] } }
+      }
+      let items = s.shopping.items
+      if (imp.addToShopping) {
+        const existing = new Set(items.filter((i) => !i.bought).map((i) => i.name.toLowerCase()))
+        const fresh = []
+        for (const ing of ingredients) {
+          const n = ingredientName(ing)
+          const key = n.toLowerCase()
+          if (existing.has(key)) continue
+          existing.add(key)
+          fresh.push({ id: uid(), name: n, category: guessCategory(n), bought: false, fromMenu: true })
+        }
+        added = fresh.length
+        items = [...items, ...fresh]
+      }
+      return { ...s, menu: { ...s.menu, recipes, week }, shopping: { ...s.shopping, items } }
+    })
+    const parts = ['Рецепт «' + name + '» сохранён в «Мои рецепты».']
+    if (imp.addToMenu) parts.push('Добавлен в меню: ' + WEEKDAYS[Number(dayKey)] + ', ' + (MEALS.find((x) => x.key === mealKey)?.title.toLowerCase() ?? '') + '.')
+    if (imp.addToShopping) parts.push(added ? 'В список покупок добавлено: ' + added + '.' : 'Все ингредиенты уже есть в списке покупок.')
+    setMessage(parts.join(' '))
+    setImp(null)
+    setTab('recipes')
+  }
+
+  const addPlanToMenu = () => {
+    if (!plan) return
+    const r = plan.recipe
+    update((s) => {
+      const dm = s.menu.week[plan.day] ?? { breakfast: [], lunch: [], dinner: [], snack: [] }
+      const dish: Dish = { id: uid(), name: r.name, ingredients: r.ingredients, note: r.note }
+      return { ...s, menu: { ...s.menu, week: { ...s.menu.week, [plan.day]: { ...dm, [plan.meal]: [...(dm[plan.meal] ?? []), dish] } } } }
+    })
+    setMessage('«' + r.name + '» добавлен в меню: ' + WEEKDAYS[Number(plan.day)] + ', ' + (MEALS.find((x) => x.key === plan.meal)?.title.toLowerCase() ?? '') + '.')
+    setPlan(null)
+  }
+
   const saveRecipe = () => {
     if (!recipe) return
     const name = recipe.name.trim()
@@ -111,7 +193,7 @@ export function Menu() {
         <>
           <div className="chips">
             {WEEKDAYS.map((d, i) => (
-              <button key={d} className={'chip' + (day === i ? ' active' : '') + (i === todayIdx ? ' today' : '')} onClick={() => setDay(i)}>{d.slice(0, 2)}</button>
+              <button key={d} className={'chip' + (day === i ? ' active' : '') + (i === todayIdx ? ' today' : '')} onClick={() => setDay(i)}>{WEEKDAYS_SHORT[i]}</button>
             ))}
           </div>
           <section className="card">
@@ -179,6 +261,13 @@ export function Menu() {
             <h2 className="card-title">Мои рецепты и любимые блюда</h2>
             <button className="link" onClick={() => setRecipe({ id: uid(), name: '', ingredients: [], note: '', favorite: false })}>+ Рецепт</button>
           </div>
+          <button
+            className="btn secondary block"
+            onClick={() => setImp({ text: '', parsed: false, title: '', ingredients: '', steps: '', day: String(todayIdx), meal: 'dinner', addToMenu: false, addToShopping: false })}
+          >
+            Добавить рецепт из текста
+          </button>
+          <p className="hint">Скопируйте рецепт с любого сайта и вставьте текст. Приложение само разделит его на название, ингредиенты и шаги. Всё обрабатывается на вашем устройстве.</p>
           {m.recipes.length === 0 && <Empty text="Рецептов пока нет. Добавьте первый." />}
           <ul className="list">
             {m.recipes.slice().sort((a, b) => Number(b.favorite) - Number(a.favorite)).map((r) => (
@@ -196,7 +285,8 @@ export function Menu() {
                   {r.note && <span className="row-sub">{r.note}</span>}
                 </div>
                 <div className="row-actions">
-                  <IconButton icon="cart" label="Ингредиенты в покупки" onClick={() => addToShopping([{ id: r.id, name: r.name, ingredients: r.ingredients.map((x) => x.replace(/\s+[\d.,/]+\s*\S*$/, '')) }], r.name)} />
+                  <button className="link" onClick={() => setPlan({ recipe: r, day: String(todayIdx), meal: 'dinner' })}>В меню</button>
+                  <IconButton icon="cart" label="Ингредиенты в покупки" onClick={() => addToShopping([{ id: r.id, name: r.name, ingredients: r.ingredients.map(ingredientName) }], r.name)} />
                   <IconButton icon="edit" label="Изменить" onClick={() => setRecipe({ ...r })} />
                   <IconButton
                     icon="trash"
@@ -211,6 +301,98 @@ export function Menu() {
             ))}
           </ul>
         </section>
+      )}
+
+      {imp && (
+        <Modal title="Добавить рецепт из текста" onClose={() => setImp(null)}>
+          {!imp.parsed ? (
+            <>
+              <label className="field">
+                <span>Вставьте текст рецепта</span>
+                <textarea
+                  className="input"
+                  rows={10}
+                  value={imp.text}
+                  onChange={(e) => setImp({ ...imp, text: e.target.value })}
+                  placeholder={'Название блюда\n\nИнгредиенты:\nТворог — 500 г\n…\n\nПриготовление:\n1. …'}
+                  autoFocus
+                />
+              </label>
+              <div className="btn-row end">
+                <button className="btn ghost" onClick={() => setImp(null)}>Отмена</button>
+                <button className="btn primary" disabled={!imp.text.trim()} onClick={parseImport}>Разобрать рецепт</button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="muted">Проверьте результат и поправьте, если нужно. Каждый ингредиент и каждый шаг — с новой строки.</p>
+              <label className="field">
+                <span>Название</span>
+                <input className="input" value={imp.title} onChange={(e) => setImp({ ...imp, title: e.target.value })} />
+              </label>
+              <label className="field">
+                <span>Ингредиенты</span>
+                <textarea className="input" rows={6} value={imp.ingredients} onChange={(e) => setImp({ ...imp, ingredients: e.target.value })} />
+              </label>
+              <label className="field">
+                <span>Приготовление</span>
+                <textarea className="input" rows={6} value={imp.steps} onChange={(e) => setImp({ ...imp, steps: e.target.value })} />
+              </label>
+              <label className="check-line">
+                <input type="checkbox" checked={imp.addToMenu} onChange={(e) => setImp({ ...imp, addToMenu: e.target.checked })} />
+                <span>Добавить в меню на неделю</span>
+              </label>
+              {imp.addToMenu && (
+                <div className="field-row">
+                  <label className="field">
+                    <span>День</span>
+                    <select className="input" value={imp.day} onChange={(e) => setImp({ ...imp, day: e.target.value })}>
+                      {WEEKDAYS.map((d, i) => <option key={d} value={String(i)}>{d}</option>)}
+                    </select>
+                  </label>
+                  <label className="field">
+                    <span>Приём пищи</span>
+                    <select className="input" value={imp.meal} onChange={(e) => setImp({ ...imp, meal: e.target.value as MealKey })}>
+                      {MEALS.map((x) => <option key={x.key} value={x.key}>{x.title}</option>)}
+                    </select>
+                  </label>
+                </div>
+              )}
+              <label className="check-line">
+                <input type="checkbox" checked={imp.addToShopping} onChange={(e) => setImp({ ...imp, addToShopping: e.target.checked })} />
+                <span>Добавить ингредиенты в список покупок</span>
+              </label>
+              <div className="btn-row end">
+                <button className="btn ghost" onClick={() => setImp({ ...imp, parsed: false })}>Назад</button>
+                <button className="btn primary" onClick={saveImport}>Сохранить рецепт</button>
+              </div>
+            </>
+          )}
+        </Modal>
+      )}
+
+      {plan && (
+        <Modal title="Добавить в меню" onClose={() => setPlan(null)}>
+          <p className="muted">«{plan.recipe.name}»</p>
+          <div className="field-row">
+            <label className="field">
+              <span>День</span>
+              <select className="input" value={plan.day} onChange={(e) => setPlan({ ...plan, day: e.target.value })}>
+                {WEEKDAYS.map((d, i) => <option key={d} value={String(i)}>{d}</option>)}
+              </select>
+            </label>
+            <label className="field">
+              <span>Приём пищи</span>
+              <select className="input" value={plan.meal} onChange={(e) => setPlan({ ...plan, meal: e.target.value as MealKey })}>
+                {MEALS.map((x) => <option key={x.key} value={x.key}>{x.title}</option>)}
+              </select>
+            </label>
+          </div>
+          <div className="btn-row end">
+            <button className="btn ghost" onClick={() => setPlan(null)}>Отмена</button>
+            <button className="btn primary" onClick={addPlanToMenu}>Добавить</button>
+          </div>
+        </Modal>
       )}
 
       {draft && (

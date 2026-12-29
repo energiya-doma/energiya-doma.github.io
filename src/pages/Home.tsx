@@ -19,6 +19,8 @@ export function Home() {
 
   const today = todayISO()
   const phrase = PHRASES[dayOfYear(now) % PHRASES.length]
+  const dayCards = images.dayCards && images.dayCards.length > 0 ? images.dayCards : [images.dayCard]
+  const dayCardImage = dayCards[dayOfYear(now) % dayCards.length]
 
   const plannerToday = data.planner.items.filter((i) => i.date === today)
   const events = plannerToday.filter((i) => i.kind === 'event')
@@ -82,7 +84,7 @@ export function Home() {
         {name && <p className="hello-name">{name}, хорошего дня!</p>}
 
         <section className="day">
-          <img className="bg" src={imageUrl(images.dayCard)} alt="" />
+          <img className="bg" src={imageUrl(dayCardImage)} alt="" />
           <div className="in">
             <span className="tag">Карточка дня</span>
             <q>{phrase.text}</q>

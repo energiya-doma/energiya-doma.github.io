@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 
 export interface ImageConfig {
   dayCard: string
+  /** Набор картинок для «Карточки дня»: каждый день следующая. */
+  dayCards?: string[]
   mascot: string
   interior: string
   tea: string

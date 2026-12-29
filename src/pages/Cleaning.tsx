@@ -3,7 +3,7 @@ import { AddForm, Checkbox, Empty, IconButton, Modal, PageHeader, Progress, Tabs
 import { useStore } from '../storage/store'
 import type { CleanTask } from '../storage/types'
 import { makeDaily, makeGeneral, makeRooms, makeSeasonal, makeWeekly, ROOM_TEMPLATES } from '../data/defaults'
-import { WEEKDAYS, moveItem, todayISO, uid, weekdayIndex } from '../utils/dates'
+import { WEEKDAYS, WEEKDAYS_SHORT, moveItem, todayISO, uid, weekdayIndex } from '../utils/dates'
 
 type Tab = 'today' | 'week' | 'rooms' | 'general' | 'season'
 
@@ -152,7 +152,7 @@ export function Cleaning() {
               const allDone = list.length > 0 && list.every((t) => t.done)
               return (
                 <button key={d} className={'chip' + (weekDay === i ? ' active' : '') + (i === todayIdx ? ' today' : '')} onClick={() => setWeekDay(i)}>
-                  {d.slice(0, 2)}{allDone ? ' ✓' : ''}
+                  {WEEKDAYS_SHORT[i]}{allDone ? ' ✓' : ''}
                 </button>
               )
             })}

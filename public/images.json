@@ -1,6 +1,16 @@
 {
   "_comment": "Пути к изображениям. Чтобы заменить картинку, положите новый файл в public/images и укажите здесь его имя. Код менять не нужно.",
+  "_dayCards_comment": "Картинки «Карточки дня» на главной. Каждый день показывается следующая картинка из списка.",
   "dayCard": "images/nature_hills.webp",
+  "dayCards": [
+    "images/nature_hills.webp",
+    "images/calm_lake.webp",
+    "images/interior_morning.webp",
+    "images/forest_path.webp",
+    "images/tea_home.webp",
+    "images/mountain_lake.webp",
+    "images/window_plants.webp"
+  ],
   "mascot": "images/mascot_house.webp",
   "interior": "images/interior_morning.webp",
   "tea": "images/tea_home.webp",
