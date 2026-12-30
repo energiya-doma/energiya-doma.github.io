@@ -2,8 +2,9 @@ import type {
   AppData, CleanList, CleanTask, Dish, MealKey, MenuData, Recipe,
 } from '../storage/types'
 import { todayISO, uid } from '../utils/dates'
+import { createDefaultGame, normalizeHabits } from '../utils/familyGame'
 
-export const DATA_VERSION = 2
+export const DATA_VERSION = 3
 
 const t = (title: string): CleanTask => ({ id: uid(), title, done: false })
 
@@ -140,6 +141,7 @@ export function createDefaultData(): AppData {
       ],
       family: [],
       members: [],
+      game: createDefaultGame(),
     },
     finance: { entries: [], expenseCategories: EXPENSE_CATEGORIES.slice(), incomeCategories: INCOME_CATEGORIES.slice() },
     inspiration: { favorites: [], custom: [] },
@@ -189,7 +191,7 @@ export function normalizeData(saved: Partial<AppData> | undefined): AppData {
     planner: { ...base.planner, ...(saved.planner ?? {}) },
     menu: { ...base.menu, ...(saved.menu ?? {}) },
     shopping: normalizeShopping(base.shopping, saved.shopping, saved.version),
-    habits: { ...base.habits, ...(saved.habits ?? {}) },
+    habits: normalizeHabits(base.habits, saved.habits),
     finance: { ...base.finance, ...(saved.finance ?? {}) },
     inspiration: { ...base.inspiration, ...(saved.inspiration ?? {}) },
     encyclopedia: { ...base.encyclopedia, ...(saved.encyclopedia ?? {}) },

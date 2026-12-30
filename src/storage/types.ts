@@ -110,12 +110,99 @@ export interface FamilyTask {
   title: string
   assignee: string
   done: boolean
+  /** Id члена семьи (версия 3). */
+  memberId?: string
+  /** Сколько монеток даёт задание. */
+  coins?: number
+  /** Дата выполнения ГГГГ-ММ-ДД. */
+  doneDate?: string
+  /** Сколько монеток начислено за выполнение (для отмены). */
+  awarded?: number
+  /** Кому начислены монетки. */
+  awardedTo?: string
+}
+
+/** Член семьи в семейной игре с монетками. */
+export interface FamilyMember {
+  id: string
+  name: string
+  /** Эмодзи или «mascot:<id>» для талисмана приложения. */
+  avatar: string
+}
+
+export interface Chore {
+  id: string
+  title: string
+  coins: number
+}
+
+export interface Reward {
+  id: string
+  title: string
+  coins: number
+}
+
+export interface RewardPurchase {
+  id: string
+  memberId: string
+  memberName: string
+  title: string
+  coins: number
+  date: string
+}
+
+export interface GoalContribution {
+  id: string
+  memberId: string
+  memberName: string
+  coins: number
+  date: string
+}
+
+export interface FamilyGoal {
+  id: string
+  title: string
+  target: number
+  saved: number
+  contributions: GoalContribution[]
+  done: boolean
+  doneDate?: string
+}
+
+export interface DoneGoal {
+  id: string
+  title: string
+  target: number
+  date: string
+}
+
+/** Движение монеток: amount — изменение баланса, earned — заработано (для короны недели). */
+export interface CoinMove {
+  id: string
+  memberId: string
+  amount: number
+  earned: number
+  date: string
+  kind: 'task' | 'undo' | 'reward' | 'goal' | 'migrate'
+  taskId?: string
+}
+
+export interface FamilyGame {
+  chores: Chore[]
+  rewards: Reward[]
+  purchases: RewardPurchase[]
+  goal: FamilyGoal | null
+  goalsDone: DoneGoal[]
+  moves: CoinMove[]
+  /** Полученные значки: id члена семьи → id значков. */
+  badges: Record<string, string[]>
 }
 
 export interface HabitsData {
   habits: Habit[]
   family: FamilyTask[]
-  members: string[]
+  members: FamilyMember[]
+  game: FamilyGame
 }
 
 export interface MoneyEntry {
