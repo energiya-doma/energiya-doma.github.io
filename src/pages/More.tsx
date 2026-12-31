@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { PageHeader } from '../components/ui'
 import { Icon } from '../components/Icons'
+import { NewYearSettings } from '../components/NewYear'
 import { SECTIONS } from '../data/sections'
 import { useStore } from '../storage/store'
 import type { AppData } from '../storage/types'
@@ -70,6 +71,8 @@ export function Settings() {
         </label>
         <button className="btn secondary" onClick={() => { setSettings({ name: name.trim() }); setStatus('Имя сохранено.') }}>Сохранить</button>
       </section>
+
+      <NewYearSettings />
 
       <section className="card">
         <h2 className="card-title">Резервная копия</h2>

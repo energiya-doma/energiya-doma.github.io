@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Icon } from '../components/Icons'
+import { NewYearGarland, NewYearGreeting, NewYearSnow, useNewYear } from '../components/NewYear'
 import { MascotPicker } from '../components/Mascot'
 import { PlanSlides } from '../components/PlanSlides'
 import { SECTIONS } from '../data/sections'
@@ -15,9 +16,20 @@ export function Home() {
   const [bellOpen, setBellOpen] = useState(false)
 
   useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), 60_000)
-    return () => window.clearInterval(id)
+    const refresh = () => {
+      if (!document.hidden) setNow(new Date())
+    }
+    const id = window.setInterval(refresh, 60_000)
+    document.addEventListener('visibilitychange', refresh)
+    window.addEventListener('focus', refresh)
+    return () => {
+      window.clearInterval(id)
+      document.removeEventListener('visibilitychange', refresh)
+      window.removeEventListener('focus', refresh)
+    }
   }, [])
+
+  const newYear = useNewYear(now)
 
   const today = todayISO()
   const phrase = PHRASES[dayOfYear(now) % PHRASES.length]
@@ -43,7 +55,9 @@ export function Home() {
 
   return (
     <>
-      <header className="top">
+      {newYear && <NewYearSnow />}
+      <header className={'top' + (newYear ? ' ny-top' : '')}>
+        {newYear && <NewYearGarland />}
         <div className="brand">
           <div className="logo-mark"><Icon name="leaf" /></div>
           <div>
@@ -79,6 +93,7 @@ export function Home() {
           </div>
         )}
 
+        {newYear && <NewYearGreeting />}
         <div className="hello">
           <h2>{greetingByHour(now.getHours())}</h2>
           <p>{formatLongDate(now)}</p>
