@@ -5,8 +5,10 @@ import './styles/app.css'
 import App from './App.tsx'
 import { StoreProvider } from './storage/store'
 import { initMascotIcons } from './utils/mascotIcons'
+import { initInstallTracking } from './utils/installTracking'
 
 initMascotIcons()
+initInstallTracking()
 registerSW({ immediate: true })
 
 createRoot(document.getElementById('root')!).render(
